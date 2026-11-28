@@ -4,7 +4,7 @@ from typing import Optional
 import json
 
 from app.services.publication_service import get_all_publications, create_publication, update_publication, delete_publication, get_filter_options, get_ai_publication_stats, get_publications_count
-from app.core.security import get_current_user
+from app.core.security import require_admin
 from app.schemas.publication import PublicationDTO, PublicationCreateDTO, PublicationUpdateDTO, FilterOptionsResponse, AIPublicationStatsResponse
 from app.schemas.publication_query import PublicationQuery
 from app.schemas.response import GenericResponse
@@ -48,7 +48,7 @@ async def list_publications_paged(query: PublicationQuery):
 
 
 @router.post("")
-async def create_single_publication(request: Request, file: UploadFile = File(...), payload_json: str | None = Form(None), current_user: dict = Depends(get_current_user)):
+async def create_single_publication(request: Request, file: UploadFile = File(...), payload_json: str | None = Form(None), current_user: dict = Depends(require_admin)):
     """Accepts either a JSON body or a multipart form with a `payload_json` field (JSON string) and required `pdf_file`."""
     try:
         if payload_json:
@@ -70,7 +70,7 @@ async def update_single_publication(
     request: Request,
     file: UploadFile = File(None),
     payload_json: str | None = Form(None),
-    current_user: dict = Depends(get_current_user),
+    current_user: dict = Depends(require_admin),
 ):
     """Update a publication by ID.
 
@@ -100,7 +100,7 @@ async def update_single_publication(
 @router.delete("/{publication_id}")
 async def delete_single_publication(
     publication_id: int,
-    current_user: dict = Depends(get_current_user),
+    current_user: dict = Depends(require_admin),
 ):
     """Delete a publication by ID.
 

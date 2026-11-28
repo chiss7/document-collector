@@ -7,7 +7,7 @@ from app.services.oai_service import fetch_and_save_oai_publications
 from sqlalchemy import select, func
 from app.models.publication import Publication
 from app.models.excluded_publication import ExcludedPublication
-from app.core.security import get_current_user
+from app.core.security import require_admin
 
 router = APIRouter(prefix="/load", tags=["Load Publications"])
 
@@ -28,7 +28,7 @@ async def run_fetch_and_save(payload: Optional[dict] = None):
 
 
 @router.post("/oai")
-async def start_oai_loading(payload: Optional[dict] = None, background: bool = True, current_user: dict = Depends(get_current_user)):
+async def start_oai_loading(payload: Optional[dict] = None, background: bool = True, current_user: dict = Depends(require_admin)):
     """Start loading OAI journal publications.
 
     - ``payload.method`` / ``payload.classifier_method``: classification method
@@ -52,7 +52,7 @@ async def start_oai_loading(payload: Optional[dict] = None, background: bool = T
 
 
 @router.get("/oai/status")
-async def load_oai_status(current_user: dict = Depends(get_current_user)):
+async def load_oai_status(current_user: dict = Depends(require_admin)):
     async with AsyncSessionLocal() as session:
         stmt1 = select(func.count(Publication.id))
         stmt2 = select(func.count(ExcludedPublication.id))

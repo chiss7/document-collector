@@ -8,7 +8,7 @@ from pydantic import BaseModel
 from sqlalchemy import select, text
 
 from app.core.config import settings
-from app.core.security import get_current_user
+from app.core.security import require_admin
 from app.db.session import AsyncSessionLocal
 from app.models.scrape_job import ScrapeJob
 
@@ -97,7 +97,7 @@ async def _mark_dispatch_error(job_id: uuid.UUID, message: str) -> ScrapeJob:
 @router.post("/jobs", response_model=ScrapeJobResponse)
 async def start_scrape_job(
     body: StartScrapeJobRequest,
-    current_user: dict = Depends(get_current_user),
+    current_user: dict = Depends(require_admin),
 ):
     method = (body.method or "regex").lower()
     async with AsyncSessionLocal() as session:
@@ -147,7 +147,7 @@ async def start_scrape_job(
 @router.get("/jobs", response_model=list[ScrapeJobResponse])
 async def list_scrape_jobs(
     limit: int = Query(default=8, ge=1, le=20),
-    current_user: dict = Depends(get_current_user),
+    current_user: dict = Depends(require_admin),
 ):
     async with AsyncSessionLocal() as session:
         result = await session.scalars(
@@ -159,7 +159,7 @@ async def list_scrape_jobs(
 @router.get("/jobs/{job_id}", response_model=ScrapeJobResponse)
 async def get_scrape_job(
     job_id: uuid.UUID,
-    current_user: dict = Depends(get_current_user),
+    current_user: dict = Depends(require_admin),
 ):
     async with AsyncSessionLocal() as session:
         job = await session.get(ScrapeJob, job_id)

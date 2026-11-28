@@ -32,3 +32,20 @@ async def get_current_user(
             status_code=status.HTTP_503_UNAVAILABLE,
             detail="Authentication service unavailable",
         )
+
+
+def _is_admin(user: dict) -> bool:
+    roles = user.get("roles") or []
+    normalized = {str(role).upper().removeprefix("ROLE_") for role in roles}
+    return "ADMIN" in normalized
+
+
+async def require_admin(current_user: dict = Depends(get_current_user)) -> dict:
+    if getattr(settings, "DISABLE_AUTH", False):
+        return current_user
+    if not _is_admin(current_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Se requiere rol de administrador",
+        )
+    return current_user
