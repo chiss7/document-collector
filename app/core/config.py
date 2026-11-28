@@ -14,6 +14,11 @@ class Settings(BaseSettings):
     # Java authentication service URL (e.g. http://localhost:8080)
     JAVA_SERVICE_URL: str = "http://localhost:8080"
 
+    # GitHub Actions dispatch for long scrapes (Vercel cannot keep them running).
+    GITHUB_DISPATCH_TOKEN: str | None = None
+    GITHUB_REPOSITORY: str = "chiss7/document-collector"
+    GITHUB_REF: str = "main"
+
     # When True, authentication is bypassed (useful only in development)
     DISABLE_AUTH: bool = False
 

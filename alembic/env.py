@@ -14,6 +14,7 @@ import app.models.subject  # noqa: F401
 import app.models.contributor  # noqa: F401
 import app.models.excluded_publication  # noqa: F401
 import app.models.social_media_record  # noqa: F401
+import app.models.scrape_job  # noqa: F401
 
 config = context.config
 

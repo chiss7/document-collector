@@ -108,6 +108,8 @@ async def fetch_and_save_ia_publications(session: AsyncSession | None = None, cl
             data = response.json()
         except Exception as e:
             print(f"Error fetching API page {page}: {str(e)}")
+            if page == 0:
+                raise
             break
         items = data.get('_embedded', {}).get('searchResult', {}).get('_embedded', {}).get('objects', [])
         print(f"Fetched page {page}: {len(items)} items")

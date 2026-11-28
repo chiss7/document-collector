@@ -1,5 +1,5 @@
 from fastapi import FastAPI
-from app.api.routes import load_publications, load_oai_publications, publications, metrics, social_media_records, social_media_metrics, export_excel, classification_report
+from app.api.routes import load_publications, load_oai_publications, scrape_jobs, publications, metrics, social_media_records, social_media_metrics, export_excel, classification_report
 # from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from contextlib import asynccontextmanager
 from fastapi.middleware.cors import CORSMiddleware
@@ -73,6 +73,7 @@ app = FastAPI(
 
 app.include_router(load_publications.router)
 app.include_router(load_oai_publications.router)
+app.include_router(scrape_jobs.router)
 app.include_router(publications.router)
 app.include_router(metrics.router)
 app.include_router(social_media_records.router)
