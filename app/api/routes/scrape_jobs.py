@@ -50,6 +50,13 @@ def _to_response(job: ScrapeJob) -> ScrapeJobResponse:
     )
 
 
+def _scrape_target() -> str:
+    target = (settings.SCRAPE_TARGET or "production").strip().lower()
+    if target not in {"production", "development"}:
+        return "production"
+    return target
+
+
 async def dispatch_scrape_workflow(job_id: uuid.UUID, source: str) -> None:
     token = settings.GITHUB_DISPATCH_TOKEN
     repository = settings.GITHUB_REPOSITORY
@@ -72,7 +79,11 @@ async def dispatch_scrape_workflow(job_id: uuid.UUID, source: str) -> None:
             },
             json={
                 "ref": settings.GITHUB_REF,
-                "inputs": {"job_id": str(job_id), "source": source},
+                "inputs": {
+                    "job_id": str(job_id),
+                    "source": source,
+                    "target": _scrape_target(),
+                },
             },
         )
 

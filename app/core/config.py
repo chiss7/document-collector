@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     GITHUB_DISPATCH_TOKEN: str | None = None
     GITHUB_REPOSITORY: str = "chiss7/document-collector"
     GITHUB_REF: str = "main"
+    # GitHub Environment whose DATABASE_URL the scrape runner uses.
+    SCRAPE_TARGET: str = "production"
 
     # When True, authentication is bypassed (useful only in development)
     DISABLE_AUTH: bool = False

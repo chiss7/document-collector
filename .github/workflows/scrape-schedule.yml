@@ -11,6 +11,7 @@ permissions:
 jobs:
   scrape:
     runs-on: ubuntu-latest
+    environment: production
     timeout-minutes: 60
 
     steps:
