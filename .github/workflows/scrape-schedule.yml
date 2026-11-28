@@ -1,0 +1,40 @@
+name: Scrape schedule
+
+on:
+  schedule:
+    - cron: "0 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run scheduled scrapes
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DSPACE_COLLECTION_UUID: ${{ secrets.DSPACE_COLLECTION_UUID }}
+          DSPACE_API_BASE_URL: ${{ secrets.DSPACE_API_BASE_URL }}
+          ENV: production
+          DISABLE_NLP: "1"
+          SCRAPE_SCHEDULE_ENABLED: ${{ vars.SCRAPE_SCHEDULE_ENABLED || 'false' }}
+          SCRAPE_FREQUENCY: ${{ vars.SCRAPE_FREQUENCY || 'daily' }}
+          SCRAPE_HOUR: ${{ vars.SCRAPE_HOUR || '6' }}
+          SCRAPE_WEEKDAY: ${{ vars.SCRAPE_WEEKDAY || '1' }}
+          SCRAPE_MONTHDAY: ${{ vars.SCRAPE_MONTHDAY || '1' }}
+          SCRAPE_TIMEZONE: ${{ vars.SCRAPE_TIMEZONE || 'America/Guayaquil' }}
+        run: python scripts/run_scheduled_scrapes.py
