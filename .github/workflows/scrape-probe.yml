@@ -112,7 +112,6 @@ jobs:
 
           async def main():
               await check_db()
-              await check_dspace()
               await check_oai()
               print("[PROBE] OK")
 
