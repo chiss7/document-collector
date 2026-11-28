@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 from typing import Literal, Optional
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 from sqlalchemy import select
 
@@ -28,6 +28,8 @@ class ScrapeJobResponse(BaseModel):
     status: str
     saved: Optional[int] = None
     error: Optional[str] = None
+    created_at: datetime
+    updated_at: datetime
 
 
 def _now() -> datetime:
@@ -41,6 +43,8 @@ def _to_response(job: ScrapeJob) -> ScrapeJobResponse:
         status=job.status,
         saved=job.saved,
         error=job.error,
+        created_at=job.created_at,
+        updated_at=job.updated_at,
     )
 
 
@@ -133,6 +137,18 @@ async def start_scrape_job(
         if job is None:
             raise HTTPException(status_code=404, detail="Scrape job not found")
         return _to_response(job)
+
+
+@router.get("/jobs", response_model=list[ScrapeJobResponse])
+async def list_scrape_jobs(
+    limit: int = Query(default=8, ge=1, le=20),
+    current_user: dict = Depends(get_current_user),
+):
+    async with AsyncSessionLocal() as session:
+        result = await session.scalars(
+            select(ScrapeJob).order_by(ScrapeJob.created_at.desc()).limit(limit)
+        )
+        return [_to_response(job) for job in result.all()]
 
 
 @router.get("/jobs/{job_id}", response_model=ScrapeJobResponse)
