@@ -27,7 +27,6 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           DSPACE_COLLECTION_UUID: ${{ secrets.DSPACE_COLLECTION_UUID }}
           DSPACE_API_BASE_URL: ${{ secrets.DSPACE_API_BASE_URL }}
-          OAI_JOURNALS: ${{ secrets.OAI_JOURNALS }}
           ENV: production
           DISABLE_NLP: "1"
         run: |
