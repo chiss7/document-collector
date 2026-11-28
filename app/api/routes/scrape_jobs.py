@@ -5,7 +5,7 @@ from typing import Literal, Optional
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import select, text
 
 from app.core.config import settings
 from app.core.security import get_current_user
@@ -15,6 +15,8 @@ from app.models.scrape_job import ScrapeJob
 router = APIRouter(prefix="/load", tags=["Scrape Jobs"])
 
 ACTIVE_STATUSES = ("queued", "running")
+SCRAPE_LOCK_KEY = 814201
+BUSY_DETAIL = "Ya hay una extracción en curso. Espera a que termine antes de iniciar otra."
 
 
 class StartScrapeJobRequest(BaseModel):
@@ -99,16 +101,19 @@ async def start_scrape_job(
 ):
     method = (body.method or "regex").lower()
     async with AsyncSessionLocal() as session:
+        await session.execute(
+            text("SELECT pg_advisory_xact_lock(CAST(:key AS bigint))"),
+            {"key": SCRAPE_LOCK_KEY},
+        )
         existing = await session.scalar(
             select(ScrapeJob)
-            .where(
-                ScrapeJob.source == body.source,
-                ScrapeJob.status.in_(ACTIVE_STATUSES),
-            )
+            .where(ScrapeJob.status.in_(ACTIVE_STATUSES))
             .order_by(ScrapeJob.created_at.desc())
             .limit(1)
         )
         if existing is not None:
+            if existing.source != body.source:
+                raise HTTPException(status_code=409, detail=BUSY_DETAIL)
             return _to_response(existing)
 
         now = _now()
