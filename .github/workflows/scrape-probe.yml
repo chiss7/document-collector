@@ -1,0 +1,129 @@
+name: Scrape Probe
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Probe DB + DSpace + OAI
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DSPACE_COLLECTION_UUID: ${{ secrets.DSPACE_COLLECTION_UUID }}
+          DSPACE_API_BASE_URL: ${{ secrets.DSPACE_API_BASE_URL }}
+          OAI_JOURNALS: ${{ secrets.OAI_JOURNALS }}
+          ENV: production
+          DISABLE_NLP: "1"
+        run: |
+          python - <<'PY'
+          import asyncio
+          import sys
+          import xml.etree.ElementTree as ET
+
+          import httpx
+          from sqlalchemy import text
+
+          from app.core.config import settings
+          from app.db.session import engine
+          from app.services.dspace_service import _http_get
+          from app.services.oai_service import NS
+
+
+          async def check_db():
+              async with engine.connect() as conn:
+                  result = await conn.execute(text("SELECT 1"))
+                  value = result.scalar_one()
+              print(f"[DB] OK SELECT 1 -> {value}")
+
+
+          async def check_dspace():
+              url = (
+                  f"{settings.DSPACE_API_BASE_URL}/discover/search/objects"
+                  f"?scope={settings.DSPACE_COLLECTION_UUID}&size=1&page=0"
+              )
+              response = await _http_get(url, timeout=30)
+              print(
+                  f"[DSPACE] status={response.status_code} "
+                  f"content-type={response.headers.get('Content-Type')}"
+              )
+              response.raise_for_status()
+              data = response.json()
+              objects = (
+                  data.get("_embedded", {})
+                  .get("searchResult", {})
+                  .get("_embedded", {})
+                  .get("objects", [])
+              )
+              print(f"[DSPACE] objects={len(objects)}")
+              if not objects:
+                  raise RuntimeError("DSpace respondió sin objetos")
+              item = objects[0]["_embedded"]["indexableObject"]
+              print(
+                  f"[DSPACE] first title={item.get('name', '')[:120]!r} "
+                  f"handle={item.get('handle')!r}"
+              )
+
+
+          async def check_oai():
+              journal = settings.OAI_JOURNALS[0]
+              url = journal["oai_url"]
+              params = {"verb": "ListRecords", "metadataPrefix": "oai_dc"}
+
+              async with httpx.AsyncClient(
+                  timeout=60, follow_redirects=True, verify=False
+              ) as client:
+                  response = await client.get(url, params=params)
+
+              print(
+                  f"[OAI] journal={journal['nombre']!r} "
+                  f"status={response.status_code} "
+                  f"content-type={response.headers.get('Content-Type')}"
+              )
+              response.raise_for_status()
+
+              root = ET.fromstring(response.text)
+              error_el = root.find(".//oai:error", NS)
+              if error_el is not None:
+                  raise RuntimeError(
+                      f"OAI error [{error_el.get('code')}]: {error_el.text}"
+                  )
+
+              records = root.findall(".//oai:record", NS)
+              print(f"[OAI] records={len(records)}")
+              if not records:
+                  raise RuntimeError("OAI respondió sin registros")
+
+
+          async def main():
+              await check_db()
+              await check_dspace()
+              await check_oai()
+              print("[PROBE] OK")
+
+
+          if __name__ == "__main__":
+              try:
+                  asyncio.run(main())
+              except Exception as e:
+                  print(
+                      f"[PROBE] FAILED: {type(e).__name__}: {e}",
+                      file=sys.stderr,
+                  )
+                  sys.exit(1)
+          PY
