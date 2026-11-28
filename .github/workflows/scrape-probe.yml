@@ -36,6 +36,7 @@ jobs:
           import xml.etree.ElementTree as ET
 
           import httpx
+          import requests
           from sqlalchemy import text
 
           from app.core.config import settings
@@ -56,7 +57,7 @@ jobs:
                   f"{settings.DSPACE_API_BASE_URL}/discover/search/objects"
                   f"?scope={settings.DSPACE_COLLECTION_UUID}&size=1&page=0"
               )
-              response = await _http_get(url, timeout=30)
+              response = await asyncio.to_thread(requests.get, url, timeout=30, verify=False)
               print(
                   f"[DSPACE] status={response.status_code} "
                   f"content-type={response.headers.get('Content-Type')}"

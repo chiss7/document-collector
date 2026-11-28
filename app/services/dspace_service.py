@@ -3,6 +3,7 @@ import re
 import requests
 import unicodedata
 import asyncio
+import urllib3
 from datetime import datetime, timezone
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
@@ -17,6 +18,7 @@ from app.services.classifier_service import ClassifierService
 from app.services.ia_utils import IA_REGEX
 
 _http_session: requests.Session | None = None
+urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 def _is_bot_detected(response: requests.Response) -> bool:
     return (
@@ -40,6 +42,7 @@ async def _get_http_session(*, force: bool = False) -> requests.Session:
 
     s = requests.Session()
     s.headers.update(headers)
+    s.verify = False
 
     probe_url = f"{settings.DSPACE_API_BASE_URL}/discover/search/objects?scope={settings.DSPACE_COLLECTION_UUID}&size=1&page=0"
     r = await asyncio.to_thread(s.get, probe_url, timeout=15)
