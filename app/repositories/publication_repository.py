@@ -60,23 +60,32 @@ class PublicationRepository:
 
         stmt = select(Subject).where(func.lower(Subject.name).in_(lower_set))
         res = await session.execute(stmt)
-        return {s.name: s for s in res.scalars().all()}
+        return {s.name.lower(): s for s in res.scalars().all()}
 
     @staticmethod
     def _assign_subjects(pub: Publication, subject_map: dict[str, Subject]):
         names = getattr(pub, "_subject_names", []) or []
-        if names:
-            seen = set()
-            subjects = []
-            for n in names:
-                if n and n not in seen:
-                    seen.add(n)
-                    normed = _normalize_subject_name(n)
-                    if normed in subject_map:
-                        subjects.append(subject_map[normed])
-            pub.subjects = subjects
-            if hasattr(pub, "_subject_names"):
-                delattr(pub, "_subject_names")
+        if not names:
+            return
+
+        seen = set()
+        subjects = []
+        missing = []
+        for n in names:
+            if not n or n in seen:
+                continue
+            seen.add(n)
+            normed = _normalize_subject_name(n)
+            subject = subject_map.get(normed.lower()) if normed else None
+            if subject is None:
+                missing.append(n)
+            elif subject not in subjects:
+                subjects.append(subject)
+        if missing:
+            raise ValueError("subjects could not be resolved: " + ", ".join(missing))
+        pub.subjects = subjects
+        if hasattr(pub, "_subject_names"):
+            delattr(pub, "_subject_names")
 
     @staticmethod
     async def saveAll(
