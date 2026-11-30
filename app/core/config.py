@@ -69,6 +69,10 @@ class Settings(BaseSettings):
             "nombre": "Ingenius (U. Politécnica Salesiana)",
             "oai_url": "https://revistas.ups.edu.ec/index.php/ingenius/oai",
         },
+        {
+            "nombre": "Ingenio (Universidad Central del Ecuador)",
+            "oai_url": "https://revistadigital.uce.edu.ec/index.php/INGENIO/oai",
+        },
     ]
 
     @field_validator("OAI_JOURNALS", mode="before")
