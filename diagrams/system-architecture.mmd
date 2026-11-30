@@ -1,0 +1,28 @@
+%% system-architecture.mmd
+%% Arquitectura general del Observatorio
+
+flowchart LR
+  Client["React<br/>observatorio-ia"]
+  Fast["Datos y métricas<br/>FastAPI"]
+  Spring["Auth / Mail<br/>Spring Boot"]
+  DSpace["DSpace UCE"]
+  Oai["OAI-PMH"]
+  R2["Cloudflare R2"]
+  Gh["GitHub Actions<br/>scrape.yml"]
+  Resend["Resend"]
+  PgFast[("PostgreSQL<br/>FastAPI")]
+  PgSpring[("PostgreSQL<br/>Spring")]
+
+  Client -->|"publicaciones, métricas,<br/>POST /load/jobs"| Fast
+  Client -->|"login, ideas, recursos"| Spring
+  Fast -->|"POST /api/auth/validate"| Spring
+  Fast --> DSpace
+  Fast --> Oai
+  Fast -->|"PDF"| R2
+  Fast -->|"dispara scrape.yml"| Gh
+  Gh --> DSpace
+  Gh --> Oai
+  Gh -->|"guarda el resultado"| PgFast
+  Spring -->|"correo de ideas"| Resend
+  Fast --> PgFast
+  Spring --> PgSpring

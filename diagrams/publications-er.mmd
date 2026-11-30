@@ -1,0 +1,65 @@
+%% publications-er.mmd
+%% Modelo de publicaciones académicas y trabajos de extracción
+
+erDiagram
+    publications ||--o{ contributors : tiene
+    publications ||--o{ publication_subjects : clasifica
+    subjects ||--o{ publication_subjects : aparece
+
+    publications {
+        int id PK
+        string uuid
+        string title
+        string abstract
+        string original_abstract
+        string source_url
+        string pdf_url
+        date published_date
+        datetime accessioned_date
+        datetime available_date
+        string extent
+        string publisher
+        string rights
+        string rights_uri
+        string type
+        string entity_type
+        string journal_name
+        datetime classified_at
+    }
+
+    contributors {
+        int id PK
+        int publication_id FK
+        string name
+        string role
+        int order
+    }
+
+    subjects {
+        int id PK
+        string name
+        string language
+    }
+
+    publication_subjects {
+        int publication_id PK
+        int subject_id PK
+    }
+
+    excluded_publication {
+        int id PK
+        string uuid
+        string title
+        string url
+    }
+
+    scrape_jobs {
+        uuid id PK
+        string source
+        string method
+        string status
+        int saved
+        string error
+        datetime created_at
+        datetime updated_at
+    }

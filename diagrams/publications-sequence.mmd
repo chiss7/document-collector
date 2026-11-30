@@ -1,0 +1,33 @@
+%% publications-sequence.mmd
+%% Secuencia de POST /publications en el microservicio FastAPI
+
+sequenceDiagram
+    autonumber
+    participant Client as Cliente
+    participant Api as FastAPI /publications
+    participant Spring as Spring Boot
+    participant Service as PublicationService
+    participant R2 as Cloudflare R2
+    participant DB as PostgreSQL
+
+    Client->>Api: POST /publications (multipart: payload_json + PDF)
+    Api->>Spring: POST /api/auth/validate (Bearer JWT)
+    alt Token inválido o sin rol ADMIN
+        Spring-->>Api: 401
+        Api-->>Client: 401 o 403
+    else Administrador autenticado
+        Api->>Service: create_publication(payload, pdf)
+        alt Falta un campo requerido o no viene el PDF
+            Service-->>Api: error de validación
+            Api-->>Client: 400 Bad Request
+        else Datos válidos
+            Service->>R2: Subir el PDF
+            R2-->>Service: URL pública
+            Service->>DB: Insertar publicación con pdf_url
+            DB-->>Service: id
+            Service-->>Api: id
+            Api-->>Client: 200 { id }
+        end
+    end
+
+    Note over Api,R2: Si falla R2 o la base de datos, la respuesta es 400 con el detalle

@@ -1,0 +1,55 @@
+%% scrape-job-sequence.mmd
+%% Secuencia de POST /load/jobs. La extracción corre en GitHub Actions.
+
+sequenceDiagram
+    autonumber
+    participant Client as Cliente
+    participant Api as FastAPI /load/jobs
+    participant Spring as Spring Boot
+    participant DB as PostgreSQL
+    participant Gh as GitHub Actions
+    participant Job as run_scrape_job.py
+    participant Source as DSpace u OAI-PMH
+
+    Client->>Api: POST /load/jobs { source: dspace|oai, method: regex }
+    Api->>Spring: POST /api/auth/validate (Bearer JWT)
+    alt Token inválido o sin rol ADMIN
+        Spring-->>Api: 401
+        Api-->>Client: 401 o 403
+    else Administrador autenticado
+        alt Ya hay un trabajo activo
+            Api-->>Client: 409, o el trabajo que ya está en curso
+        else No hay extracción en curso
+            Api->>DB: Insertar scrape_jobs (status queued)
+            Api-->>Client: 200 job (aún sin el conteo)
+            Api->>Gh: Disparar workflow scrape.yml
+            Gh->>Job: JOB_ID y SOURCE
+            Job->>DB: status = running
+            alt source = dspace
+                Job->>Source: Cosechar la colección DSpace
+            else source = oai
+                Job->>Source: Cosechar las revistas OAI-PMH
+            end
+            loop Por cada registro nuevo
+                Job->>Job: Clasificar (¿relacionada con IA?)
+                alt Relacionada con IA
+                    Job->>DB: Guardar en publications
+                else No relacionada
+                    Job->>DB: Guardar en excluded_publication
+                end
+            end
+            opt source = dspace
+                Job->>Source: Pedir el enlace público del PDF
+                Source-->>Job: URL del PDF
+                Job->>DB: Actualizar publications.pdf_url
+            end
+            alt Extracción correcta
+                Job->>DB: status = ok, saved = cantidad
+            else Falla la fuente o la base
+                Job->>DB: status = error
+            end
+            Client->>Api: GET /load/jobs/{id}
+            Api->>DB: Leer el trabajo
+            Api-->>Client: status, saved o error
+        end
+    end

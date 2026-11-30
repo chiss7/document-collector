@@ -1,0 +1,11 @@
+%% fastapi-layers.mmd
+%% Capas del microservicio FastAPI
+
+flowchart TB
+  Api["API Layer<br/>app/api/routes<br/>Endpoints HTTP"]
+  Service["Service Layer<br/>app/services<br/>Lógica de negocio"]
+  Repo["Repository Layer<br/>app/repositories<br/>Acceso a datos"]
+  Db["Database Layer<br/>app/db<br/>Conexión y sesiones"]
+  Models["ORM Models<br/>app/models<br/>Entidades SQLAlchemy"]
+
+  Api --> Service --> Repo --> Db --> Models
